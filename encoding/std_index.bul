@@ -1,0 +1,23 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%% Bule Standard Library 1.0                                            %%%%%%%%%%%%%%
+%%%%%%%%%%%%%% Bule Version 4.0.3                                                   %%%%%%%%%%%%%%
+%%%%%%%%%%%%%% 2022-07-11                                                           %%%%%%%%%%%%%%
+%%%%%%%%%%%%%% Jean Christoph Jung, Valentin Mayer-Eichberger, Abdallah Saffidine   %%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%% LOG                  %%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%% Input:  `std_log_input[ID,N]` where `N` is an integer to be encoded in binary.
+%%% Output: `std_log_binary[ID,N,I,B]` indicates that in the binary encoding of the number `N` in bit position `I` is B (0 or 1).
+%%% Output: `std_log_position[ID,I]` I has a bit position, I being number of bits needed for the largest integer for ID
+%%% Output: `std_log_bits[ID,L]` L bit positions are used for ID
+
+std_log_input[ID,N]                                    :: #ground std_log_aux[ID,N,N,0].
+std_log_aux[ID,X,N,I], N > 1                           :: #ground std_log_aux[ID,X,N/2,I+1].
+std_log_aux[ID,X,N,I]                                  :: #ground std_log_binary[ID,X,I,N #mod 2].
+std_log_aux[ID,_,_,I]                                  :: #ground std_log_position[ID,I].
+std_log_position[ID,I], ~std_log_position[ID,I+1]      :: #ground std_log_bits[ID,I+1].
+std_log_input[ID,X], std_log_position[ID,I],  2**I > X :: #ground std_log_binary[ID,X,I,0].

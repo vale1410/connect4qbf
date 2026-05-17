@@ -1,0 +1,30 @@
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Winning configurations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% connect      : q=0..
+size[Q,_,_,_] :: #ground con[0..Q-1].
+
+%% Z==0: horizontal %% 1: vertical %% 2: diagonal up %% 3: diagonal down
+size[QQ,_,_,_], Z:=0, dom[C,R], con[Q], dom[C    ,R+QQ-1]  :: #ground line[Z,C,R,C,  R+Q].
+size[QQ,_,_,_], Z:=1, dom[C,R], con[Q], dom[C+QQ-1,R    ]  :: #ground line[Z,C,R,C+Q,R  ].
+size[QQ,_,_,_], Z:=2, dom[C,R], con[Q], dom[C+QQ-1,R+QQ-1] :: #ground line[Z,C,R,C+Q,R+Q].
+size[QQ,_,_,_], Z:=3, dom[C,R], con[Q], dom[C+QQ-1,R-QQ+1] :: #ground line[Z,C,R,C+Q,R-Q].
+
+line[Z,C,R,_,_] :: #ground lineStart[Z,C,R].
+
+%%%%%%% Winning Positions
+%%% at least one winning position for the existential player
+lineStart[Z,C,R] : winL(Z,C,R).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%% Start and Goal states %%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+player[P], dom[C,R],  init[P,C+1,R+1] ::  board(P,C,R,0). %% rows start with 0, i.e. the -1 
+player[P], dom[C,R], ~init[P,C+1,R+1] :: ~board(P,C,R,0). %% columns start with 0, i.e. the -1
+
+final[F], line[Z,C,R,C2,R2] :: ~winL(Z,C,R) | board(winner,C2,R2,F).      %%% A line claim needs to be justified on the board.
+final[F], lineStart[Z,C,R]  :: line[Z,C,R,C2,R2] : ~board(loser,C2,R2,F). %%% avoid reaching a winning position of the opponent.
+
+
+

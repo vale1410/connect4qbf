@@ -1,0 +1,24 @@
+size[_,C,R,T] :: #ground topRow[R], maxCol[C], final[T].
+%%% d odd means first player wins. d even means second player wins.
+
+#ground player[winner], player[loser].
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Logarithmic Encoding
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% estimate the number of bits needed for C columns
+maxCol[C] :: #ground nextMaxCol[2**((2//(C-1))+1)].
+nextMaxCol[C] :: #ground std_log_input[xx,0..C-1].
+std_log_binary[xx,C,I,B] :: #ground choose[C,I,B].
+std_log_position[xx,I] :: #ground bit[I].
+%% edom is for excluding the moves for C > c, and contains the row above the top row!
+nextMaxCol[J], topRow[R] :: #ground edom[0..J-1,0..R].
+
+
+final[F] :: #ground domT[0..F].
+
+domT[T], 0<T, final[F], (F-T) #mod2 == 0 :: #ground playTurn[winner,T].
+domT[T], 0<T, final[F], (F-T) #mod2 == 1 :: #ground playTurn[loser,T].
+
+playTurn[loser,T], bit[I] :: #forall[T] moveU(I,T). %%% turn to #exists for debugging
+playTurn[_,T], bit[I]     :: #exists[T] move(I,T).

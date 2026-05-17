@@ -1,0 +1,108 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Basic Domains
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+maxCol[C], topRow[R] :: #ground dom[0..C-1,0..R-1]. %% columns: C=0..c--1 rows: R=0..r-1 for a c*r board
+dom[C,_] :: #ground domC[C]. 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Time Management
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Time:  0 initial situation for both players
+%% Time:  1 first odd move
+%% Time:  2 first even move ...
+%% Time:  d last move, winning for player d mod 2
+
+
+domT[T]                      :: #exists[T] won(T). %% the winner has won in time point T
+domT[T], dom[C,R], player[P] :: #exists[T] board(P,C,R,T).
+domT[T], dom[C,R]            :: #exists[T] occupied(C,R,T). 
+final[F], lineStart[Z,C,R]   :: #exists[F] winL(Z,C,R). % winning combination
+
+%% Logic of winning
+domT[T], domT[T+1]     :: ~won(T) | won(T+1).
+
+%% winner must have won in the end!
+final[T] :: won(T).
+
+%%%% Never have two players in the same location
+dom[C,R], domT[T] :: player[P] : ~board(P,C,R,T).
+
+%% Definition of occupied: 
+domT[T], dom[C,R], player[P] ::  ~board(P,C,R,T) | occupied(C,R,T).
+domT[T], dom[C,R]            :: ~occupied(C,R,T) | player[P] : board(P,C,R,T) .
+
+%% The board is "positional"
+dom[C,R], domT[T], domT[T+1], player[P] :: 
+   ~board(P,C,R,T) |
+    board(P,C,R,T+1).
+
+dom[C,R], domT[T], domT[T+1] :: 
+   ~occupied(C,R,T) |
+    occupied(C,R,T+1).
+
+%%%% gravity %%%%%%%% 
+dom[C,R], dom[C,R-1], domT[T] ::
+    occupied(C,R-1,T) |
+   ~occupied(C,R  ,T).
+
+%%%% no jumps%%%%%%%% 
+dom[C,R], dom[C,R-1], domT[T], domT[T+1] ::
+    occupied(C,R-1,T) |
+   ~occupied(C,R,T+1).
+
+%%% No more moves if winner won
+dom[C,R], domT[T], domT[T+1] ::
+    ~won(T) |
+    occupied(C,R,T) |
+   ~occupied(C,R,T+1).
+
+%%%   %%%%%%
+%%%   %% If its not your turn, you can't place a stone!
+%%%   %%%%% (might be redundant because of the following clause
+%%%   dom[C,R], domT[T], playTurn[P,T+1], player[Q], Q != P ::
+%%%       occupied(C,R,T)  |
+%%%      ~board(Q,C,R,T+1).
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%% Conditions for next cell to be empty %%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Choose at most one column. 
+%%   one column, reading the clause in reverse. 
+%% This also makes sure that not the opponent makes a move when its not his turn
+
+dom[C,R], bit[I], domT[T], domT[T+1] ::
+    choose[C,I,0] : ~move(I,T+1) | choose[C,I,1] :  move(I,T+1) |
+    occupied(C,R,T)  | 
+   ~occupied(C,R,T+1).
+
+%%%%%%%%%
+%%%%% One cannot choose a column where toprow is taken. 
+%%%%% IS SPECIAL CASE OF FOLLOWING CLAUSE 
+%%%%%%%%
+%%%domC[C], topRow[R], domT[T], playTurn[P,T+1] ::
+%%%    choose[C,I,0] : move(I,T+1)  | choose[C,I,1] :  ~move(I,T+1),
+%%%    ~occupied(C,R-1,T). %% Top cell in this column empty, so its a legal move by the loser!
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%% Conditions for next cell to be filled %%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%% When a column C is chosen, the next row is updated.
+%%%%%%%%% R is the lowest empty row (R=r+1 if C is full).
+%%%%%%%%% If the column is full (or does not exist, see edom), we can't play in this column.
+%%%% NOTE; edom contains the row above the top row, and it contains the columns that dont exist, but can be chosen by the bits (up to power of 2). The last three literals in the clause are optional. 
+edom[C,R], domT[T], playTurn[P,T+1] ::
+    won(T) |                            % no moves are forced in time point T+1, if winner won in T
+    choose[C,I,0] : move(I,T+1) | choose[C,I,1] : ~move(I,T+1) | % includes the situation where C is not a column (using edom).
+    dom[C,R-1]             :  ~occupied(C,R-1,T)   |  %% includes the situation of bottom row, then R-1 does not generate this literal. 
+    dom[C,R]               :   occupied(C,R,T)   |  %% The cell to be positioned is empty,
+    dom[C,R]               :   board(P,C,R,  T+1).
+
+%% if the column exists and the TopRow cell in that column is empty
+%% then this is a legal move and it has to be done (moveU bits imply move),
+%% otherwise this clause is satisfied and moveU
+%% does not force anything on move:
+domC[C], bit[J], domT[T], playTurn[loser,T+1] ::
+    won(T) |
+    topRow[R] : occupied(C,R-1,T) | %% Top cell in this row empty, so its a legal move by the loser!
+    choose[C,I,0] :  moveU(I,T+1) | choose[C,I,1] : ~moveU(I,T+1) | % this part makes sure that C is precisely chosen by the loser 
+    choose[C,J,0] : ~move(J,T+1)  | choose[C,J,1] :  move(J,T+1). % and this enforces the correct move bits for the loser 
